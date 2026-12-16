@@ -1,4 +1,4 @@
-const CONFIG={
-  weatherEndpoint:'https://weerstation-la-roche.pauloberje-alliance.workers.dev',
-  cameraImageUrl:''
-};
+// Cloudflare Worker: set WU_API_KEY as an encrypted Worker secret.
+// Set ALLOWED_ORIGIN to your GitHub Pages origin, e.g. https://weerstationlaroche.github.io/
+const STATION='ILAROC190';
+export default {async fetch(request,env){const origin=env.ALLOWED_ORIGIN||'';const headers={'Content-Type':'application/json','Cache-Control':'public, max-age=120','Access-Control-Allow-Origin':origin,'Vary':'Origin'};if(request.method!=='GET')return new Response('Method not allowed',{status:405});if(!env.WU_API_KEY||!origin)return new Response(JSON.stringify({error:'Worker secrets/configuration missing'}),{status:503,headers});const url='https://api.weather.com/v2/pws/observations/current?stationId='+STATION+'&format=json&units=m&apiKey='+encodeURIComponent(env.WU_API_KEY);try{const res=await fetch(url,{cf:{cacheTtl:120,cacheEverything:true}});if(!res.ok)return new Response(JSON.stringify({error:'Weather source unavailable'}),{status:502,headers});const payload=await res.json();const o=payload.observations?.[0];if(!o)return new Response(JSON.stringify({error:'No station observation'}),{status:503,headers});const m=o.metric||{};return new Response(JSON.stringify({temp:m.temp,humidity:o.humidity,wind:m.windSpeed,rain:m.precipTotal,direction:o.winddir,gust:m.windGust,pressure:m.pressure,uv:o.uvHigh??o.uv,observedAt:o.obsTimeUtc}),{headers})}catch(e){return new Response(JSON.stringify({error:'Weather source unavailable'}),{status:502,headers})}}};
