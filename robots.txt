@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://weerstationlaroche.github.io/sitemap.xml
